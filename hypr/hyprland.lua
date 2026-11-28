@@ -22,7 +22,7 @@
 -- See https://wiki.hypr.land/Configuring/Basics/Monitors/
 hl.monitor({
 	output = "",
-	mode = "1920x1080@144hz",
+	mode = "preferred",
 	position = "auto",
 	scale = "1",
 })
@@ -48,7 +48,7 @@ local menu = "fuzzel"
 hl.on("hyprland.start", function()
 	hl.exec_cmd(terminal)
 	hl.exec_cmd("waybar")
-	hl.exec_cmd("swaybg -i /$HOME/.config/wallpaper/starwars.png -m fill")
+	hl.exec_cmd("swaybg -i $HOME/.config/wallpaper/starwars.png -m fill")
 end)
 
 -------------------------------
@@ -257,7 +257,7 @@ hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 
 -- Window management
-local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
+local closeWindowBind = hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 
 hl.bind(
 	mainMod .. " + M",

@@ -1,105 +1,89 @@
-
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
 # ============================================================
-# MOST RACIST RICE V2 - INSTALLER
-# Installs Hyprland + Mango and their rice dependencies.
-# Supported: Arch Linux derivatives and Fedora.
-# Does NOT overwrite user configuration files.
+# MOST RACIST RICE V2
+# Portable rice installer - configuration only
 # ============================================================
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_DIR="$HOME/.config"
+FONT_DIR="$HOME/.local/share/fonts/Most-Racist-Rice"
 
 log()  { printf '\n[INFO] %s\n' "$*"; }
 warn() { printf '\n[WARN] %s\n' "$*" >&2; }
 die()  { printf '\n[ERROR] %s\n' "$*" >&2; exit 1; }
 
-[[ "$EUID" -eq 0 ]] && die "Do not run this script as root. Run it as your normal user."
+[[ "$EUID" -eq 0 ]] && die "Do not run this installer as root."
 
-if ! command -v sudo >/dev/null 2>&1; then
-    die "sudo is required."
-fi
+printf '\n========================================\n'
+printf '       MOST RACIST RICE V2\n'
+printf '========================================\n\n'
+printf 'Which environment do you want to configure?\n\n'
+printf '  [1] Hyprland\n'
+printf '  [2] Mango WM\n'
+printf '  [3] Both environments\n'
+printf '  [0] Quit\n\n'
 
-if [[ ! -r /etc/os-release ]]; then
-    die "Cannot identify this Linux distribution."
-fi
+read -r -p "Your choice: " choice
 
-source /etc/os-release
+case "$choice" in
+    1) ENVIRONMENT="hyprland" ;;
+    2) ENVIRONMENT="mango" ;;
+    3) ENVIRONMENT="both" ;;
+    0) exit 0 ;;
+    *) die "Invalid choice." ;;
+esac
 
-DISTRO="${ID:-unknown}"
-ID_LIKE="${ID_LIKE:-}"
+copy_config() {
+    local source="$1"
+    local destination="$2"
 
-log "Detected distribution: $PRETTY_NAME"
-log "This installer will install software, not replace your configuration."
+    if [[ ! -d "$source" ]]; then
+        warn "Directory not found: $source"
+        return 0
+    fi
 
-printf '\nThis will install both Hyprland and Mango.\n'
-printf 'Continue? [y/N] '
-read -r answer
-[[ "$answer" =~ ^[Yy]$ ]] || exit 0
+    mkdir -p "$destination"
+    cp -an "$source/." "$destination/"
+    log "Copied $source -> $destination"
+}
 
-case "$DISTRO $ID_LIKE" in
+log "Configuring: $ENVIRONMENT"
 
-    *arch*)
-        log "Installing packages for Arch Linux..."
-
-        sudo pacman -Syu --needed \
-            hyprland hyprlock mangowm ly \
-            kitty fish waybar fuzzel dolphin swaybg \
-            grim slurp satty pamixer playerctl pavucontrol \
-            flameshot neovim fastfetch cava rofi \
-            pipewire wireplumber \
-            xdg-desktop-portal \
-            xdg-desktop-portal-hyprland \
-            xdg-desktop-portal-wlr \
-            ttf-jetbrains-mono-nerd \
-            breeze breeze-gtk breeze-icons adwaita-icon-theme \
-            git ripgrep fd bc flatpak
-
+case "$ENVIRONMENT" in
+    hyprland)
+        copy_config "$ROOT_DIR/hypr" "$CONFIG_DIR/hypr"
         ;;
-
-    fedora)
-        log "Adding the Terra repository for Mango..."
-        sudo dnf install -y \
-            --nogpgcheck \
-            --repofrompath "terra,https://repos.fyralabs.com/terra\$releasever" \
-            terra-release
-
-        log "Installing packages for Fedora..."
-
-        sudo dnf install -y \
-            hyprland hyprlock mangowm ly \
-            kitty fish waybar fuzzel dolphin swaybg \
-            grim slurp satty pamixer playerctl pavucontrol \
-            flameshot neovim fastfetch cava rofi \
-            pipewire wireplumber \
-            xdg-desktop-portal \
-            xdg-desktop-portal-hyprland \
-            xdg-desktop-portal-wlr \
-            jetbrains-mono-fonts-all \
-            breeze-gtk breeze-icon-theme adwaita-icon-theme \
-            git ripgrep fd-find bc flatpak
-
+    mango)
+        copy_config "$ROOT_DIR/mango" "$CONFIG_DIR/mango"
         ;;
-
-    *)
-        die "Unsupported distribution: $PRETTY_NAME
-
-Currently supported:
-  - Arch Linux and compatible derivatives
-  - Fedora
-
-No packages have been installed by this script."
+    both)
+        copy_config "$ROOT_DIR/hypr" "$CONFIG_DIR/hypr"
+        copy_config "$ROOT_DIR/mango" "$CONFIG_DIR/mango"
         ;;
 esac
 
-# ------------------------------------------------------------
+# Shared configurations
+for directory in waybar kitty fuzzel fastfetch cava gtk-3.0 gtk-4.0; do
+    copy_config "$ROOT_DIR/$directory" "$CONFIG_DIR/$directory"
+done
+
+# Wallpapers: copy all files without overwriting existing ones.
+log "Installing wallpapers..."
+WALLPAPER_SOURCE="$ROOT_DIR/wallpaper"
+WALLPAPER_DEST="$CONFIG_DIR/wallpaper"
+
+if [[ -d "$WALLPAPER_SOURCE" ]]; then
+    mkdir -p "$WALLPAPER_DEST"
+    cp -an "$WALLPAPER_SOURCE/." "$WALLPAPER_DEST/"
+    log "Wallpapers copied to $WALLPAPER_DEST"
+else
+    warn "Wallpaper directory not found."
+fi
+
 # Custom Waybar fonts
-# ------------------------------------------------------------
-
-log "Installing the rice's custom fonts..."
-
-FONT_DIR="$HOME/.local/share/fonts/Most-Racist-Rice"
+log "Installing custom fonts..."
 mkdir -p "$FONT_DIR"
 
 for font in Waycat.ttf Skulltype.ttf; do
@@ -109,63 +93,21 @@ for font in Waycat.ttf Skulltype.ttf; do
         install -m 644 "$FONT_SOURCE" "$FONT_DIR/$font"
         log "Installed $font"
     else
-        warn "$font was not found in the repository."
+        warn "Font not found: $font"
     fi
 done
 
 if command -v fc-cache >/dev/null 2>&1; then
     fc-cache -f "$FONT_DIR"
-fi
-
-# ------------------------------------------------------------
-# LibreWolf through Flatpak
-# ------------------------------------------------------------
-
-if command -v flatpak >/dev/null 2>&1; then
-    log "Setting up Flathub and LibreWolf..."
-
-    flatpak remote-add --user --if-not-exists \
-        flathub https://flathub.org/repo/flathub.flatpakrepo
-
-    flatpak install --user -y flathub \
-        io.gitlab.librewolf-community
 else
-    warn "Flatpak unavailable: LibreWolf was not installed."
+    warn "fc-cache unavailable; font cache was not refreshed."
 fi
 
-# ------------------------------------------------------------
-# Wallpapers
-# ------------------------------------------------------------
-
-log "Installing all rice wallpapers..."
-
-WALLPAPER_SOURCE="$ROOT_DIR/wallpaper"
-WALLPAPER_DEST="$HOME/.config/wallpaper"
-
-if [[ -d "$WALLPAPER_SOURCE" ]]; then
-    mkdir -p "$WALLPAPER_DEST"
-    cp -a "$WALLPAPER_SOURCE/." "$WALLPAPER_DEST/"
-    log "All wallpapers installed in $WALLPAPER_DEST"
-else
-    warn "Wallpaper directory not found in repository."
-fi
-
-# ------------------------------------------------------------
-# Finish
-# ------------------------------------------------------------
-
-printf '\n============================================\n'
-printf ' Installation process completed.\n'
-printf '============================================\n'
-
-printf '\nInstalled environments:\n'
-printf ' - Hyprland\n'
-printf ' - Mango\n'
-printf ' - Ly (login manager, not enabled automatically)\n'
-
-printf '\nImportant:\n'
-printf ' - No existing configuration was overwritten.\n'
-printf ' - Ly has not been enabled.\n'
-printf ' - Monitor settings still need to be adapted.\n'
-printf ' - Configuration deployment is a separate step.\n'
-printf ' - No Spotify or OpenRGB is installed.\n'
+printf '\n========================================\n'
+printf ' Rice configuration copied successfully.\n'
+printf '========================================\n\n'
+printf 'Environment: %s\n' "$ENVIRONMENT"
+printf 'Configuration directory: %s\n' "$CONFIG_DIR"
+printf '\nExisting files were preserved.\n'
+printf 'No system packages were installed.\n'
+printf 'No Spotify or OpenRGB was installed.\n'
