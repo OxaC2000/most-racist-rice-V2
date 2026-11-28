@@ -1,15 +1,13 @@
-## Vérification des dépendances
-
 # Most Racist Rice V2
 
-A dual desktop rice for **Hyprland** and **MangoWC**, designed to be portable across Linux distributions.
+A dual desktop rice for **Hyprland** and **Mango WM**, designed to be portable across Linux distributions.
 
-The project provides a coordinated desktop configuration, applications, scripts, fonts and wallpapers. Choose the environment you want and let the installer copy the corresponding configuration files.
+The project provides coordinated desktop configurations, applications, scripts, fonts and wallpapers. Choose the environment you want and let the installer copy the corresponding configuration files.
 
 ## Features
 
-- **Two desktop environments:** Hyprland and MangoWC.
-- **Environment selection:** install Hyprland, MangoWC or both.
+- **Two desktop environments:** Hyprland and Mango WM.
+- **Environment selection:** Hyprland, Mango WM or both.
 - **Non-destructive installation:** existing configuration files are preserved.
 - **Automatic wallpaper setup:** wallpapers are copied to `~/.config/wallpaper/`.
 - **Bundled fonts:** project fonts are copied into your local fonts directory.
@@ -18,6 +16,7 @@ The project provides a coordinated desktop configuration, applications, scripts,
 - **Kitty** terminal.
 - **Waybar** status bar.
 - **Dolphin** file manager.
+- **Neovim with LazyVim** configuration.
 - **Ly** display manager (login manager).
 - **Hyprlock** screen locker for Hyprland.
 
@@ -41,31 +40,37 @@ cd most-racist-rice-V2
 
 ### 2. Check dependencies
 
-Run the dependency checker:
+Run:
 
 ```bash
-bash check-dependencies.sh
+./check-dependencies.sh
 ```
 
-It checks for missing applications, tools, fonts, themes and some missing shared libraries.
+Choose the environment you want to check:
 
-Only missing items are displayed. The script does not install anything.
+- Hyprland
+- Mango WM
+- Both environments
+
+The checker identifies missing required dependencies and project resources. It also reports optional applications separately.
+
+It does not install or modify any packages.
 
 ### 3. Install the rice
 
 Run:
 
 ```bash
-bash installation.sh
+./installation.sh
 ```
 
 The installer lets you choose:
 
 - **Hyprland**
-- **MangoWC**
+- **Mango WM**
 - **Both**
 
-Follow the instructions displayed in the terminal.
+It copies the corresponding desktop configurations and shared resources into your home directory.
 
 ### 4. Log in
 
@@ -76,7 +81,9 @@ If Ly is installed and configured as your display manager, select the appropriat
 The installer is designed to avoid overwriting existing personal configurations.
 
 - Existing configuration files are preserved.
-- Project configuration files are copied into their corresponding directories under `~/.config/`.
+- Desktop configurations are copied into their corresponding directories under `~/.config/`.
+- Shared configurations are copied into `~/.config/`.
+- Neovim configuration is copied into `~/.config/nvim/`.
 - Wallpapers are copied into `~/.config/wallpaper/`.
 - Project fonts are copied into `~/.local/share/fonts/Most-Racist-Rice/`.
 - The font cache is refreshed when `fc-cache` is available.
@@ -85,17 +92,22 @@ The installer is designed to avoid overwriting existing personal configurations.
 
 ## Dependency checker
 
-The `check-dependencies.sh` script checks the software and resources expected by the project.
+The `check-dependencies.sh` script checks the dependencies required by the selected environment.
+
+It distinguishes between:
+
+- Required applications and tools.
+- Environment-specific dependencies.
+- Required project resources.
+- Optional applications.
 
 Run it whenever you want:
 
 ```bash
-bash check-dependencies.sh
+./check-dependencies.sh
 ```
 
 The output identifies missing dependencies so you can install them using your distribution's package manager.
-
-Some applications are optional and may only be needed for particular features or personal workflows.
 
 ## Main applications
 
@@ -104,6 +116,7 @@ Some applications are optional and may only be needed for particular features or
 | Terminal | Kitty |
 | Launcher | Fuzzel |
 | File manager | Dolphin |
+| Text editor | Neovim / LazyVim |
 | Status bar | Waybar |
 | Wallpaper utility | swaybg |
 | Screen locker (Hyprland) | Hyprlock |
@@ -117,16 +130,16 @@ Some applications are optional and may only be needed for particular features or
 ```text
 most-racist-rice-V2/
 ├── hypr/                  # Hyprland configuration
-├── mango/                 # MangoWC configuration
+├── mango/                 # Mango WM configuration
 ├── waybar/                # Waybar configuration and scripts
 ├── kitty/                 # Kitty configuration
 ├── fuzzel/                # Fuzzel configuration
 ├── fastfetch/             # Fastfetch configuration
 ├── cava/                  # Cava configuration
-├── gtk-3.0/               # GTK 3 theme settings
-├── gtk-4.0/               # GTK 4 theme settings
+├── gtk-3.0/               # GTK 3 settings
+├── gtk-4.0/               # GTK 4 settings
+├── nvim/                  # Neovim / LazyVim configuration
 ├── wallpaper/             # Wallpapers
-├── nvim/                  # Neovim configuration
 ├── installation.sh        # Rice installer
 ├── check-dependencies.sh  # Dependency checker
 └── readme.md              # Documentation
@@ -134,7 +147,7 @@ most-racist-rice-V2/
 
 ## Important notes
 
-- Hyprland and MangoWC are separate desktop environments. Install the dependencies required by the environment you choose.
+- Hyprland and Mango WM are separate desktop environments. Install the dependencies required by the environment you choose.
 - Ly is the login manager; Hyprlock is the screen locker used by the Hyprland configuration. They have different purposes.
 - Wallpapers are referenced from `~/.config/wallpaper/`.
 - The project does not include Spotify or OpenRGB as required components.

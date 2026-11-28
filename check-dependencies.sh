@@ -1,14 +1,47 @@
 #!/usr/bin/env bash
 set -u
 
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 missing=0
+environment=""
+
+printf "
+========================================
+"
+printf "       DEPENDENCY CHECKER
+"
+printf "========================================
+
+"
+printf "Which environment do you want to check?
+
+"
+printf "  [1] Hyprland
+"
+printf "  [2] Mango WM
+"
+printf "  [3] Both environments
+"
+printf "  [0] Quit
+
+"
+
+read -r -p "Your choice: " choice
+
+case "$choice" in
+    1) environment="hyprland" ;;
+    2) environment="mango" ;;
+    3) environment="both" ;;
+    0) exit 0 ;;
+    *) echo "Invalid choice."; exit 1 ;;
+esac
 
 check() {
-    label=$1
+    local label="$1"
     shift
     for app in "$@"; do
         if ! command -v "$app" >/dev/null 2>&1; then
-            printf "[MANQUANT] %s (%s)
+            printf "[MISSING] %s (%s)
 " "$app" "$label"
             missing=1
         fi
@@ -16,9 +49,9 @@ check() {
 }
 
 check_any() {
-    label=$1
+    local label="$1"
     shift
-    found=0
+    local found=0
     for app in "$@"; do
         if command -v "$app" >/dev/null 2>&1; then
             found=1
@@ -26,83 +59,97 @@ check_any() {
         fi
     done
     if [ "$found" -eq 0 ]; then
-        printf "[MANQUANT] %s
+        printf "[MISSING] %s
 " "$label"
         missing=1
     fi
 }
 
-echo "===== ENVIRONNEMENTS ====="
-check_any "Hyprland" Hyprland hyprland
-check_any "Mango" mango mangowm
-check ly ly
-check hyprlock hyprlock
-
-echo
-echo "===== LOGICIELS PRINCIPAUX ====="
-check général kitty fish waybar fuzzel dolphin swaybg
-
-echo
-echo "===== CAPTURES ET AUDIO ====="
-check captures grim slurp satty pamixer playerctl pavucontrol flameshot
-check audio pipewire wireplumber wpctl
-
-echo
-echo "===== APPLICATIONS ====="
-check applications librewolf neovim fastfetch cava
-
-echo
-echo "===== OUTILS TECHNIQUES ====="
-check outils git rg fd gcc make bc bash awk pkill file ldd
-
-echo
-echo "===== INTEGRATION WAYLAND ====="
-check portail xdg-desktop-portal
-check portail-hyprland xdg-desktop-portal-hyprland
-
-echo
-echo "===== POLICES ====="
-if command -v fc-list >/dev/null 2>&1; then
-    if ! fc-list : family | grep -qi "JetBrains"; then
-        echo "[MANQUANT] Police JetBrains Mono Nerd Font"
+check_font() {
+    local font="$1"
+    if ! command -v fc-list >/dev/null 2>&1 || ! fc-list : family 2>/dev/null | grep -qi "$font"; then
+        printf "[MISSING] Font: %s
+" "$font"
         missing=1
     fi
-else
-    echo "[MANQUANT] fc-list (fontconfig)"
-    missing=1
+}
+
+check_theme() {
+    local theme="$1"
+    if [ ! -d "/usr/share/themes/$theme" ] && [ ! -d "$HOME/.local/share/themes/$theme" ]; then
+        printf "[MISSING] GTK theme: %s
+" "$theme"
+        missing=1
+    fi
+}
+
+check_icon_theme() {
+    local theme="$1"
+    if [ ! -d "/usr/share/icons/$theme" ] && [ ! -d "$HOME/.local/share/icons/$theme" ]; then
+        printf "[MISSING] Icon theme: %s
+" "$theme"
+        missing=1
+    fi
+}
+
+echo
+echo "===== COMMON DEPENDENCIES ====="
+check "terminal and shell" kitty fish
+check "bar and launcher" waybar fuzzel
+check "file manager" dolphin
+check "text editor" nvim
+check "wallpaper" swaybg
+check "audio" pipewire wireplumber wpctl pamixer playerctl
+check "screenshots" grim slurp satty
+check "system tools" bash git awk pkill
+check "Wayland portal" xdg-desktop-portal
+check "font tools" fc-list fc-cache
+check_font "JetBrains"
+check_theme "Breeze-Dark"
+check_icon_theme "Adwaita"
+
+echo
+echo "===== SELECTED ENVIRONMENT ====="
+
+if [ "$environment" = "hyprland" ] || [ "$environment" = "both" ]; then
+    echo "--- Hyprland ---"
+    check_any "Hyprland compositor" Hyprland hyprland
+    check "Hyprland session" hyprlock hyprctl
+    check_any "Hyprland portal" xdg-desktop-portal-hyprland
+fi
+
+if [ "$environment" = "mango" ] || [ "$environment" = "both" ]; then
+    echo "--- Mango WM ---"
+    check_any "Mango compositor" mango mangowm
+    check_any "Mango Wayland portal" xdg-desktop-portal-wlr xdg-desktop-portal-hyprland
+    check "Mango screenshot tool" flameshot
 fi
 
 echo
-echo "===== THEMES ====="
-if [ ! -d /usr/share/themes/Breeze-Dark ] && [ ! -d "$HOME/.local/share/themes/Breeze-Dark" ]; then
-    echo "[MANQUANT] Thème GTK Breeze-Dark"
-    missing=1
-fi
-if [ ! -d /usr/share/icons/Adwaita ] && [ ! -d "$HOME/.local/share/icons/Adwaita" ]; then
-    echo "[MANQUANT] Icônes Adwaita"
-    missing=1
-fi
+echo "===== PROJECT RESOURCES ====="
+for file in     wallpaper/aes.jpg     wallpaper/starwars.png     waybar/scripts/catloop.sh     waybar/scripts/fonts/Waycat.ttf     waybar/scripts/fonts/Skulltype.ttf
+do
+    if [ ! -f "$ROOT_DIR/$file" ]; then
+        printf "[MISSING] Project file: %s
+" "$file"
+        missing=1
+    fi
+done
 
 echo
-echo "===== BIBLIOTHEQUES MANQUANTES ====="
-if command -v ldd >/dev/null 2>&1; then
-    for app in Hyprland hyprland mango mangowm waybar kitty dolphin grim satty; do
-        bin=$(command -v "$app" 2>/dev/null) || continue
-        if command -v file >/dev/null 2>&1 && file -Lb "$bin" 2>/dev/null | grep -q ELF; then
-            libs=$(ldd "$bin" 2>/dev/null | grep "not found" || true)
-            if [ -n "$libs" ]; then
-                echo "[MANQUANT] Bibliothèques de $app :"
-                printf "%s
-" "$libs"
-                missing=1
-            fi
-        fi
-    done
-fi
+echo "===== OPTIONAL APPLICATIONS ====="
+for app in librewolf fastfetch cava; do
+    if ! command -v "$app" >/dev/null 2>&1; then
+        printf "[OPTIONAL] %s is not installed
+" "$app"
+    fi
+done
 
 echo
+echo "===== RESULT ====="
 if [ "$missing" -eq 0 ]; then
-    echo "Aucune dépendance manquante détectée."
+    echo "All checked dependencies and project resources are present."
 else
-    echo "Vérification terminée : des dépendances sont manquantes."
+    echo "Some required dependencies or project resources are missing."
 fi
+echo "No packages were installed or modified."

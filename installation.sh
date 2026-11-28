@@ -65,7 +65,7 @@ case "$ENVIRONMENT" in
 esac
 
 # Shared configurations
-for directory in waybar kitty fuzzel fastfetch cava gtk-3.0 gtk-4.0; do
+for directory in waybar kitty fuzzel fastfetch cava gtk-3.0 gtk-4.0 nvim; do
     copy_config "$ROOT_DIR/$directory" "$CONFIG_DIR/$directory"
 done
 
