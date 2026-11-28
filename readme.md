@@ -1,108 +1,147 @@
 ## Vérification des dépendances
 
-Avant d'utiliser le Rice, il est possible de vérifier les logiciels, les dépendances, les polices et les ressources nécessaires.
+# Most Racist Rice V2
 
-Ces vérifications sont compatibles avec **Bash et Fish**, sur les distributions Linux.
+A dual desktop rice for **Hyprland** and **MangoWC**, designed to be portable across Linux distributions.
 
-### 1. Vérifier les logiciels et outils
+The project provides a coordinated desktop configuration, applications, scripts, fonts and wallpapers. Choose the environment you want and let the installer copy the corresponding configuration files.
 
-```sh
-sh -c '
-check() {
-    label="$1"
-    shift
-    echo
-    echo "===== $label ====="
-    for app in "$@"; do
-        if command -v "$app" >/dev/null 2>&1; then
-            printf "[OK]      %s\n" "$app"
-        else
-            printf "[ABSENT]  %s\n" "$app"
-        fi
-    done
-}
+## Features
 
-check "ENVIRONNEMENTS ET SESSION" \
-    hyprland mango ly hyprlock
+- **Two desktop environments:** Hyprland and MangoWC.
+- **Environment selection:** install Hyprland, MangoWC or both.
+- **Non-destructive installation:** existing configuration files are preserved.
+- **Automatic wallpaper setup:** wallpapers are copied to `~/.config/wallpaper/`.
+- **Bundled fonts:** project fonts are copied into your local fonts directory.
+- **French AZERTY keyboard layout.**
+- **Fuzzel** application launcher.
+- **Kitty** terminal.
+- **Waybar** status bar.
+- **Dolphin** file manager.
+- **Ly** display manager (login manager).
+- **Hyprlock** screen locker for Hyprland.
 
-check "LOGICIELS PRINCIPAUX" \
-    kitty fish waybar fuzzel dolphin swaybg
+## Requirements
 
-check "CAPTURES ET AUDIO" \
-    grim slurp satty pamixer playerctl pavucontrol flameshot
+- A Linux distribution with a working graphical session.
+- Bash.
+- Git (to clone the repository).
+- The software dependencies required by the selected desktop environment.
 
-check "APPLICATIONS ET PERSONNALISATION" \
-    librewolf neovim fastfetch cava rofi
+The project does not automatically install system packages. This avoids making assumptions about package managers and package names across Linux distributions.
 
-check "DEPENDANCES TECHNIQUES" \
-    git rg fd gcc make bc bash awk pkill
+## Installation
 
-check "OUTILS DE POLICES" \
-    fc-list fc-match fc-cache
+### 1. Clone the repository
 
-check "SERVICES ET INTEGRATION WAYLAND" \
-    pipewire wireplumber wpctl xdg-desktop-portal \
-    xdg-desktop-portal-hyprland xdg-desktop-portal-wlr
-'
+```bash
+git clone https://github.com/OxaC2000/most-racist-rice-V2
+cd most-racist-rice-V2
 ```
 
-### 2. Vérifier les bibliothèques, polices et thèmes
+### 2. Check dependencies
 
-À exécuter depuis la racine du dépôt :
+Run the dependency checker:
 
-```sh
-sh -c '
-echo "===== BIBLIOTHEQUES MANQUANTES ====="
-if ! command -v ldd >/dev/null 2>&1; then
-    echo "[ABSENT] ldd : vérification impossible"
-else
-    found=0
-    for app in hyprland mango waybar kitty dolphin grim satty; do
-        bin=$(command -v "$app" 2>/dev/null) || continue
-        if file -Lb "$bin" 2>/dev/null | grep -q ELF; then
-            missing=$(ldd "$bin" 2>/dev/null | grep "not found")
-            if [ -n "$missing" ]; then
-                echo "[MANQUANT] $app"
-                printf "%s\n" "$missing"
-                found=1
-            fi
-        fi
-    done
-    [ "$found" -eq 0 ] && echo "[OK] Aucune bibliothèque manquante détectée"
-fi
-
-echo
-echo "===== POLICES ====="
-for font in "JetBrainsMono Nerd Font" "Waycat" "Skulltype"; do
-    if fc-list : family 2>/dev/null | grep -qi "$font"; then
-        echo "[OK] $font"
-    else
-        echo "[ABSENT] $font"
-    fi
-done
-
-echo
-echo "===== THEMES GTK ====="
-for path in /usr/share/themes/Breeze-Dark /usr/share/icons/Adwaita; do
-    if [ -d "$path" ]; then
-        echo "[OK] $path"
-    else
-        echo "[ABSENT] $path"
-    fi
-done
-
-echo
-echo "===== FONDS DECRAN DU DEPOT ====="
-for file in wallpaper/aes.jpg wallpaper/starwars.png; do
-    if [ -f "$file" ]; then
-        echo "[OK] $file"
-    else
-        echo "[ABSENT] $file"
-    fi
-done
-'
+```bash
+bash check-dependencies.sh
 ```
 
-**Remarque :** ces commandes vérifient les exécutables, certaines bibliothèques dynamiques et les ressources du Rice. Elles ne remplacent pas une vérification exhaustive des dépendances propres à chaque distribution.
+It checks for missing applications, tools, fonts, themes and some missing shared libraries.
 
-Elles n'installent et ne modifient rien.
+Only missing items are displayed. The script does not install anything.
+
+### 3. Install the rice
+
+Run:
+
+```bash
+bash installation.sh
+```
+
+The installer lets you choose:
+
+- **Hyprland**
+- **MangoWC**
+- **Both**
+
+Follow the instructions displayed in the terminal.
+
+### 4. Log in
+
+If Ly is installed and configured as your display manager, select the appropriate desktop session from the login screen.
+
+## Installation behaviour
+
+The installer is designed to avoid overwriting existing personal configurations.
+
+- Existing configuration files are preserved.
+- Project configuration files are copied into their corresponding directories under `~/.config/`.
+- Wallpapers are copied into `~/.config/wallpaper/`.
+- Project fonts are copied into `~/.local/share/fonts/Most-Racist-Rice/`.
+- The font cache is refreshed when `fc-cache` is available.
+
+**Important:** The installer copies configuration files and resources. It does not install missing applications, drivers, desktop environments or system services.
+
+## Dependency checker
+
+The `check-dependencies.sh` script checks the software and resources expected by the project.
+
+Run it whenever you want:
+
+```bash
+bash check-dependencies.sh
+```
+
+The output identifies missing dependencies so you can install them using your distribution's package manager.
+
+Some applications are optional and may only be needed for particular features or personal workflows.
+
+## Main applications
+
+| Component | Application |
+|---|---|
+| Terminal | Kitty |
+| Launcher | Fuzzel |
+| File manager | Dolphin |
+| Status bar | Waybar |
+| Wallpaper utility | swaybg |
+| Screen locker (Hyprland) | Hyprlock |
+| Login manager | Ly |
+| Browser | LibreWolf |
+| Audio control | PipeWire / WirePlumber |
+| Screenshots | grim, slurp, satty |
+
+## Project structure
+
+```text
+most-racist-rice-V2/
+├── hypr/                  # Hyprland configuration
+├── mango/                 # MangoWC configuration
+├── waybar/                # Waybar configuration and scripts
+├── kitty/                 # Kitty configuration
+├── fuzzel/                # Fuzzel configuration
+├── fastfetch/             # Fastfetch configuration
+├── cava/                  # Cava configuration
+├── gtk-3.0/               # GTK 3 theme settings
+├── gtk-4.0/               # GTK 4 theme settings
+├── wallpaper/             # Wallpapers
+├── nvim/                  # Neovim configuration
+├── installation.sh        # Rice installer
+├── check-dependencies.sh  # Dependency checker
+└── readme.md              # Documentation
+```
+
+## Important notes
+
+- Hyprland and MangoWC are separate desktop environments. Install the dependencies required by the environment you choose.
+- Ly is the login manager; Hyprlock is the screen locker used by the Hyprland configuration. They have different purposes.
+- Wallpapers are referenced from `~/.config/wallpaper/`.
+- The project does not include Spotify or OpenRGB as required components.
+- The configuration is intended to be adaptable to different Linux distributions and hardware.
+
+## Disclaimer
+
+This project is provided as a personal desktop configuration. Hardware, display servers, package availability and Linux distribution differences may require additional adjustments.
+
+Always review the configuration and installation scripts before running them.
